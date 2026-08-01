@@ -1,0 +1,1 @@
+{"version":3,"file":"prompts-shape.d.ts","sourceRoot":"","sources":["../../src/grounding/prompts-shape.ts"],"names":[],"mappings":"AAAA;;;;;;;;;GASG;AAEH,OAAO,KAAK,EAAE,kBAAkB,EAAE,MAAM,aAAa,CAAA;AAErD,8DAA8D;AAC9D,wBAAgB,sBAAsB,CAAC,kBAAkB,CAAC,EAAE,kBAAkB,GAAG,MAAM,CAItF;AAED;;;;GAIG;AACH,wBAAgB,oBAAoB,CAAC,kBAAkB,CAAC,EAAE,kBAAkB,GAAG,MAAM,EAAE,CA4BtF"}

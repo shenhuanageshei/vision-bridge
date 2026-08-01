@@ -1,0 +1,79 @@
+{
+  "name": "vision-bridge",
+  "version": "0.2.1",
+  "description": "Universal Vision Bridge — enables text-only LLMs to process images by delegating analysis to a vision-capable model, with optional coordinate grounding and an MCP server",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./adapters/openai": {
+      "types": "./dist/adapters/openai.d.ts",
+      "import": "./dist/adapters/openai.js"
+    },
+    "./adapters/anthropic": {
+      "types": "./dist/adapters/anthropic.d.ts",
+      "import": "./dist/adapters/anthropic.js"
+    },
+    "./grounding": {
+      "types": "./dist/grounding/formatters.d.ts",
+      "import": "./dist/grounding/formatters.js"
+    },
+    "./mcp": {
+      "types": "./dist/mcp/server.d.ts",
+      "import": "./dist/mcp/server.js"
+    }
+  },
+  "bin": {
+    "vision-bridge-mcp": "dist/mcp/server.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "QUICKSTART.md",
+    ".env.example"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "vision",
+    "llm",
+    "multimodal",
+    "ai-agent",
+    "image-analysis",
+    "grounding",
+    "claude-code",
+    "opencode",
+    "mcp"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "peerDependencies": {
+    "@modelcontextprotocol/sdk": ">=1.11.0"
+  },
+  "peerDependenciesMeta": {
+    "@modelcontextprotocol/sdk": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^2.0.0"
+  },
+  "optionalDependencies": {
+    "@esbuild/win32-x64": "^0.28.1"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.1"
+  }
+}
