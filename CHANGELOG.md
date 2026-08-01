@@ -1,15 +1,29 @@
 # 更新日志
 
+## 0.3.0 (2026-08-02)
+
+### 新增
+- 🖥️ **独立 CLI（harness 无关）**：`vision-bridge analyze / clip / list`，任何能跑 shell 命令的 agent 都能分析截图，无需注册 MCP
+- 📸 **剪贴板监听守护**：`scripts/clipboard-watch.ps1` 后台监听剪贴板，`Win+Shift+S` 截图自动保存到 `caps/shot_N.png`（SHA-256 内容去重，同图不重复保存）；配套 `start/stop-clipboard-watch.bat`
+- 🧩 **跨工具 Skill 安装器**：`npm run install-skills` 一键把 `screenshot-look` skill 安装到 Claude Code / Cline / Codex / .agents / Kiro 等所有已装 harness（自动替换 CLI 路径占位符）
+- 💾 **MCP 持久化缓存**：MCP 服务器启用磁盘缓存（默认 `~/.cache/vision-bridge`），同图同问题跨会话命中缓存，省钱省时；CLI 与 MCP 共享同一缓存
+- 📄 `src/image.ts`：SDK-free 图片加载模块（CLI 不依赖 MCP SDK）
+
+### 变更
+- 版本号 0.2.1 → 0.3.0（`package.json` / `VERSION` / `SERVER_VERSION` 统一）
+- 删除 `save-clipboard.bat`、`capture.bat`（被 CLI `clip` 子命令 + 守护取代）
+- README 重写"剪贴板截图工作流"章节，新增 `VISION_BRIDGE_CACHE_DIR` 环境变量说明
+
+---
+
 ## 0.2.1 (2026-08-01)
 
 ### 新增
 - 🔥 **剪贴板截图文工作流**：纯文本 LLM 用户可通过 `Win+Shift+S` + "看截图" 命令，由 AI 自动从剪贴板读取并分析图片，无需手动保存
-- 📸 **多张截图支持**：提供 `capture.bat` 工具，自动编号保存剪贴板图片到 `caps/` 目录
 - 📝 **中文 README**：全新中文 README 文档，包含完整使用指南和常见端点配置
 
 ### 变更
 - `.gitignore` 排除 `cap.png`、`caps/` 等本地截图产物
-- 更新依赖版本
 
 ---
 

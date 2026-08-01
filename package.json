@@ -1,6 +1,6 @@
 {
   "name": "vision-bridge",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Universal Vision Bridge — enables text-only LLMs to process images by delegating analysis to a vision-capable model, with optional coordinate grounding and an MCP server",
   "type": "module",
   "main": "dist/index.js",
@@ -28,7 +28,8 @@
     }
   },
   "bin": {
-    "vision-bridge-mcp": "dist/mcp/server.js"
+    "vision-bridge-mcp": "dist/mcp/server.js",
+    "vision-bridge": "dist/cli.js"
   },
   "files": [
     "dist",
@@ -39,7 +40,8 @@
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "install-skills": "node scripts/install-skills.mjs"
   },
   "keywords": [
     "vision",

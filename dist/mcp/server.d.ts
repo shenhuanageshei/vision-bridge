@@ -17,9 +17,8 @@
  */
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
-import type { VisionBridgeConfig, VisionImage, VisionLLM } from '../types.js';
-/** Read an image file from disk into a VisionImage (base64 data). */
-export declare function imageToBase64(filePath: string): VisionImage;
+import type { VisionBridgeConfig, VisionLLM } from '../types.js';
+export { imageToBase64 } from '../image.js';
 export interface CreateVisionMcpServerOptions {
     /** LLM adapter (implements VisionLLM). If omitted, a default OpenAIVisionAdapter is used. */
     llm?: VisionLLM;

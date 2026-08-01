@@ -77,15 +77,40 @@ const { messages } = bridge.injectNotes([
 
 ## 🔥 剪贴板截图文工作流（纯文本 LLM 无障碍看截图）
 
-如果你用的是纯文本模型（如 DeepSeek），直接在对话粘贴图片会丢失。使用以下工作流绕开限制：
+如果你用的是纯文本模型（如 DeepSeek），直接在对话粘贴图片会丢失。本项目的三件套（守护 + CLI + Skill）让截图理解跨所有 agent 工具可用：
 
-### 单张截图
-```
-Win+Shift+S → 对话框输入"看截图" → AI 自动从剪贴板读取并分析
+### ① 剪贴板监听守护（自动保存截图）
+
+```bat
+scripts\start-clipboard-watch.bat    :: 后台最小化运行
+scripts\stop-clipboard-watch.bat     :: 停止
 ```
 
-### 多张截图
-使用项目自带的 `capture.bat`：每次双击它，将剪贴板图片保存为 `caps/shot_1.png`、`shot_2.png`……然后告诉 AI "分析 caps 文件夹"。
+运行后 `Win+Shift+S` 截图**自动保存**到 `caps/shot_1.png`、`shot_2.png`……（SHA-256 内容去重，同一图不重复保存；日志在 `caps/watchdog.log`）。
+
+### ② 独立 CLI（任何 agent 都能用）
+
+```bash
+node dist/cli.js clip --question "这个报错是什么?"   # 剪贴板截图 → 保存 → 分析
+node dist/cli.js analyze "caps/shot_1.png" --question "..."  # 分析指定文件
+node dist/cli.js list                                  # 列出 caps/ 下所有截图
+```
+
+不需要注册 MCP —— 任何能跑 shell 的 agent（Claude Code / Cline / Codex / Kiro / OpenCode…）都可以用。CLI 从项目根目录的 `.env` 或环境变量读取配置，并与 MCP 共享持久化缓存。
+
+### ③ 跨工具安装 Skill
+
+```bash
+npm run install-skills
+```
+
+一键把 `screenshot-look` skill 安装到所有已装 harness 的 skills 目录（Claude Code / Cline / Codex / .agents / Kiro），之后每个工具里直接说"看截图"即可触发。
+
+### 日常用法
+
+```
+Win+Shift+S → 对话框输入"看截图"（或"这个报错是什么"）→ AI 自动分析
+```
 
 ## 坐标标注（可选）
 
@@ -115,6 +140,7 @@ Win+Shift+S → 对话框输入"看截图" → AI 自动从剪贴板读取并分
 | `VISION_BRIDGE_MODEL` | 否 | `gpt-4o-mini` | 模型 ID |
 | `VISION_BRIDGE_OUTPUT_FORMAT` | 否 | — | `qwen`/`gemini`/`anchor`/`hanako`；不设则纯文本 |
 | `VISION_BRIDGE_BOX_ORDER` | 否 | 自动 | `xyxy`/`yxyx`；gemini 默认 `yxyx` |
+| `VISION_BRIDGE_CACHE_DIR` | 否 | `~/.cache/vision-bridge` | 持久化缓存目录（CLI 与 MCP 共享） |
 
 ## 常见端点
 

@@ -24,21 +24,21 @@ import {
   type ServerResult,
 } from '@modelcontextprotocol/sdk/types.js'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
-import { readFileSync, existsSync } from 'node:fs'
-import { isAbsolute, resolve } from 'node:path'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 
 import { VisionBridge } from '../index.js'
 import { OpenAIVisionAdapter } from '../adapters/openai.js'
 import type {
   VisionBridgeConfig,
   VisionCapabilities,
-  VisionImage,
   VisionLLM,
 } from '../types.js'
 import { loadEnvFile, getVisionConfigFromEnv } from './env.js'
+import { imageToBase64 } from '../image.js'
 
 const SERVER_NAME = 'vision-bridge-mcp'
-const SERVER_VERSION = '0.2.0'
+const SERVER_VERSION = '0.3.0'
 
 // ─── Tool definitions ───
 
@@ -80,27 +80,9 @@ const TOOLS: ToolDef[] = [
   },
 ]
 
-// ─── Image loading ───
+// ─── Image loading (re-exported from the SDK-free module) ───
 
-const MIME_BY_EXT: Record<string, string> = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  webp: 'image/webp',
-  gif: 'image/gif',
-}
-
-/** Read an image file from disk into a VisionImage (base64 data). */
-export function imageToBase64(filePath: string): VisionImage {
-  const resolved = isAbsolute(filePath) ? filePath : resolve(process.cwd(), filePath)
-  if (!existsSync(resolved)) {
-    throw new Error(`Image file not found: ${resolved}`)
-  }
-  const ext = resolved.split('.').pop()?.toLowerCase() ?? ''
-  const mimeType = MIME_BY_EXT[ext] ?? 'image/png'
-  const data = readFileSync(resolved).toString('base64')
-  return { mimeType, data, path: resolved }
-}
+export { imageToBase64 } from '../image.js'
 
 // ─── Server factory ───
 
@@ -217,6 +199,12 @@ export async function main(): Promise<void> {
       model: env.model,
       apiKey: env.apiKey,
       baseURL: env.baseURL,
+    },
+    // Persistent cache shared with the CLI (and across restarts): same
+    // image+request hits the cache instead of calling the vision API again.
+    cache: {
+      persistPath:
+        process.env.VISION_BRIDGE_CACHE_DIR ?? join(homedir(), '.cache', 'vision-bridge'),
     },
   }
   if (env.capabilities) {

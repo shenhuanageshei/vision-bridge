@@ -18,13 +18,14 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { ListToolsRequestSchema, CallToolRequestSchema, } from '@modelcontextprotocol/sdk/types.js';
-import { readFileSync, existsSync } from 'node:fs';
-import { isAbsolute, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { VisionBridge } from '../index.js';
 import { OpenAIVisionAdapter } from '../adapters/openai.js';
 import { loadEnvFile, getVisionConfigFromEnv } from './env.js';
+import { imageToBase64 } from '../image.js';
 const SERVER_NAME = 'vision-bridge-mcp';
-const SERVER_VERSION = '0.2.0';
+const SERVER_VERSION = '0.3.0';
 const TOOLS = [
     {
         name: 'describe_image',
@@ -54,25 +55,8 @@ const TOOLS = [
         },
     },
 ];
-// ─── Image loading ───
-const MIME_BY_EXT = {
-    png: 'image/png',
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    webp: 'image/webp',
-    gif: 'image/gif',
-};
-/** Read an image file from disk into a VisionImage (base64 data). */
-export function imageToBase64(filePath) {
-    const resolved = isAbsolute(filePath) ? filePath : resolve(process.cwd(), filePath);
-    if (!existsSync(resolved)) {
-        throw new Error(`Image file not found: ${resolved}`);
-    }
-    const ext = resolved.split('.').pop()?.toLowerCase() ?? '';
-    const mimeType = MIME_BY_EXT[ext] ?? 'image/png';
-    const data = readFileSync(resolved).toString('base64');
-    return { mimeType, data, path: resolved };
-}
+// ─── Image loading (re-exported from the SDK-free module) ───
+export { imageToBase64 } from '../image.js';
 /**
  * Build a vision-bridge MCP server. The factory accepts an injectable LLM and
  * transport so tests can drive it without stdio or a real vision model.
@@ -149,6 +133,11 @@ export async function main() {
             model: env.model,
             apiKey: env.apiKey,
             baseURL: env.baseURL,
+        },
+        // Persistent cache shared with the CLI (and across restarts): same
+        // image+request hits the cache instead of calling the vision API again.
+        cache: {
+            persistPath: process.env.VISION_BRIDGE_CACHE_DIR ?? join(homedir(), '.cache', 'vision-bridge'),
         },
     };
     if (env.capabilities) {
