@@ -104,6 +104,33 @@ node dist/cli.js list                                  # 列出 caps/ 下所有�
 npm run install-skills
 ```
 
+### Codex + 纯文本模型（DeepSeek）—— 直接粘贴图片
+
+Codex 桌面端只允许把图片粘贴给声明了多模态输入的模型；切换到 DeepSeek 等
+纯文本模型时粘贴会被拦截。用 vision-bridge 的本地视觉代理即可解除限制：
+
+```bash
+npm run build
+node dist/cli.js codex setup
+# 按提示重启 Codex，然后直接 Ctrl+V 粘贴图片（最多 10 张）
+```
+
+`codex setup` 会备份并把 `~/.codex/config.toml` 的 provider `base_url` 指向本地
+代理（127.0.0.1:19100），同时在模型目录（`model_catalog_json`）里声明 `image`
+输入。粘贴的图片会被按顺序改写为「图1..图10」的文字描述（复用
+`VISION_BRIDGE_*` 视觉模型配置与持久缓存），再交给 DeepSeek 推理；
+`view_image` 工具调用同样生效。
+
+```bash
+node dist/cli.js codex status     # 查看补丁与代理状态
+node dist/cli.js codex rollback   # 一键还原配置（自动停止代理）
+scripts\start-codex-proxy.bat     # 手动启动代理
+scripts\stop-codex-proxy.bat      # 手动停止代理
+```
+
+> 视觉模型失败时该图会替换为占位文本，不影响正常文字聊天；单次请求最多 10 张图，
+> 超过部分标记「超出单次上限」。
+
 一键把 `screenshot-look` skill 安装到所有已装 harness 的 skills 目录（Claude Code / Cline / Codex / .agents / Kiro），之后每个工具里直接说"看截图"即可触发。
 
 ### 日常用法

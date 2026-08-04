@@ -8,6 +8,8 @@ Choose one path:
 
 - **A. MCP server in Claude Code** (no code) — most common.
 - **B. Library in your TypeScript/JS** — for embedding.
+- **C. Codex + 纯文本模型（DeepSeek）直接粘贴图片** — 本地视觉代理：
+  `node dist/cli.js codex setup` 后重启 Codex，详见 README「Codex」章节。
 
 ---
 
