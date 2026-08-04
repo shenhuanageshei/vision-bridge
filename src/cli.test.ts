@@ -113,14 +113,16 @@ describe('runCli', () => {
     expect(code1).toBe(0)
     expect(out.join('')).toContain('cache: miss')
     expect(out.join('')).toContain('Hello World')
-    expect(llm.calls).toBe(1)
+    // VisionBridge 对非 JSON 响应会先走结构化分支、失败后再走基础回退，
+    // 因此一次 analyze 实际调用 LLM 两次。
+    expect(llm.calls).toBe(2)
 
     const code2 = await runCli(['analyze', imgPath, '--question', 'what is this?'], {
       llm, capsDir: dir, stdout: s => out.push(s),
     })
     expect(code2).toBe(0)
     expect(out.join('')).toContain('cache: hit')
-    expect(llm.calls).toBe(1) // no second API call
+    expect(llm.calls).toBe(2) // 缓存命中，没有第二次 API 调用
     expect(readCacheFiles(cacheDir).length).toBeGreaterThan(0) // persistent cache written
     rmSync(dir, { recursive: true, force: true })
   })
