@@ -38,7 +38,7 @@ import { loadEnvFile, getVisionConfigFromEnv } from './env.js'
 import { imageToBase64 } from '../image.js'
 
 const SERVER_NAME = 'vision-bridge-mcp'
-const SERVER_VERSION = '0.3.0'
+const SERVER_VERSION = '0.4.0'
 
 // ─── Tool definitions ───
 

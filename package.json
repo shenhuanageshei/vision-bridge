@@ -1,6 +1,6 @@
 {
   "name": "vision-bridge",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Universal Vision Bridge — enables text-only LLMs to process images by delegating analysis to a vision-capable model, with optional coordinate grounding and an MCP server",
   "type": "module",
   "main": "dist/index.js",
@@ -29,7 +29,8 @@
   },
   "bin": {
     "vision-bridge-mcp": "dist/mcp/server.js",
-    "vision-bridge": "dist/cli.js"
+    "vision-bridge": "dist/cli.js",
+    "vision-bridge-codex-proxy": "dist/proxy/server.js"
   },
   "files": [
     "dist",

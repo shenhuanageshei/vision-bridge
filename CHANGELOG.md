@@ -1,5 +1,23 @@
 # 更新日志
 
+## 0.4.0 (2026-08-04)
+
+### 新增
+- 🖼️ **Codex 本地视觉代理**：纯文本模型（DeepSeek）可直接把截图粘贴进 Codex
+  对话框，代理按顺序改写为「图1..图10」文字描述再交给上游推理；`view_image`
+  工具返回的图片同样改写。
+- ⚙️ **`vision-bridge codex setup|rollback|status`**：自动备份并改写 Codex
+  provider 的 `base_url` 指向本地代理，并在模型目录（`model_catalog_json`）声明
+  `image` 输入；带一键回滚。
+- 🚀 新增 `VISION_BRIDGE_PROXY_LISTEN` / `VISION_BRIDGE_PROXY_UPSTREAM` /
+  `VISION_BRIDGE_PROXY_MAX_IMAGES` 环境变量与
+  `scripts/start-codex-proxy.bat` / `stop-codex-proxy.bat` 启停脚本。
+
+### 变更
+- 版本号 0.3.0 → 0.4.0（`package.json` / `VERSION` 统一）。
+
+---
+
 ## 0.3.0 (2026-08-02)
 
 ### 新增
