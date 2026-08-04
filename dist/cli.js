@@ -22,6 +22,7 @@ import { VisionBridge } from './index.js';
 import { OpenAIVisionAdapter } from './adapters/openai.js';
 import { imageToBase64 } from './image.js';
 import { loadEnvFile, getVisionConfigFromEnv } from './mcp/env.js';
+import { runCodexCli } from './codex/cli.js';
 const DEFAULT_QUESTION = 'Describe this screenshot in detail, including all visible text, UI elements, error messages, and layout.';
 const USAGE = `vision-bridge — screenshot analysis for text-only agents
 
@@ -29,6 +30,7 @@ Usage:
   vision-bridge analyze <image> [--question "..."]   analyze an image file
   vision-bridge clip [--question "..."]              read clipboard image, save + analyze
   vision-bridge list                                 list saved shots in caps/
+  vision-bridge codex setup|rollback|status          安装/回滚/查看 Codex 本地视觉代理
   vision-bridge help                                 show this help
 
 Environment (VISION_BRIDGE_API_KEY required): see README for BASE_URL/MODEL/OUTPUT_FORMAT.
@@ -42,6 +44,22 @@ export function parseArgs(argv) {
     }
     if (cmd === 'list')
         return { command: 'list' };
+    if (cmd === 'codex') {
+        const action = rest[0];
+        if (action !== 'setup' && action !== 'rollback' && action !== 'status') {
+            throw new Error(`Unknown codex action: ${action ?? ''}. Expected setup|rollback|status.\n\n${USAGE}`);
+        }
+        const codexArgs = { action };
+        for (let i = 1; i < rest.length; i++) {
+            if (rest[i] === '--listen')
+                codexArgs.listen = rest[++i];
+            else if (rest[i] === '--upstream')
+                codexArgs.upstream = rest[++i];
+            else
+                throw new Error(`Unknown codex flag: ${rest[i]}\n\n${USAGE}`);
+        }
+        return { command: 'codex', codexArgs };
+    }
     const questionIndex = rest.indexOf('--question');
     let question;
     let imagePath;
@@ -81,6 +99,13 @@ export async function runCli(argv, deps = {}) {
     if (args.command === 'help') {
         out(USAGE);
         return 0;
+    }
+    if (args.command === 'codex') {
+        return runCodexCli(args.codexArgs ?? { action: 'status' }, {
+            stdout: out,
+            stderr: err,
+            ...(deps.codexDir ? { codexDir: deps.codexDir } : {}),
+        });
     }
     // Env resolution: repo-root .env first (CLI may run from any cwd), then
     // cwd/.env, then real process env (harness-injected) — which always wins.
