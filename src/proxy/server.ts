@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * vision-bridge 本地视觉代理。
+ * vision-bridge local vision proxy.
  *
- * 监听 127.0.0.1:19100（VISION_BRIDGE_PROXY_LISTEN 可覆盖），把请求里的图片
- * 改写为文字描述后转发到上游（VISION_BRIDGE_PROXY_UPSTREAM），响应（含 SSE）
- * 原样透传。
+ * Listens on 127.0.0.1:19100 (override with VISION_BRIDGE_PROXY_LISTEN),
+ * rewrites image content parts to text descriptions, forwards the request to
+ * the upstream (VISION_BRIDGE_PROXY_UPSTREAM), and relays the response
+ * (including SSE) as-is.
  *
- * 用法：
- *   node dist/proxy/server.js        # 启动代理
- *   node dist/proxy/server.js --stop # 停止代理
+ * Usage:
+ *   node dist/proxy/server.js        # start the proxy
+ *   node dist/proxy/server.js --stop # stop the proxy
  */
 
 import { createServer } from 'node:http'
@@ -34,9 +35,7 @@ const HOP_BY_HOP = new Set([
   'keep-alive', 'upgrade', 'proxy-authenticate', 'proxy-authorization', 'te',
 ])
 
-function passthroughHeaders(
-  src: IncomingMessage | ServerResponse,
-): Record<string, string | string[] | undefined> {
+function passthroughHeaders(src: IncomingMessage): Record<string, string | string[] | undefined> {
   const out: Record<string, string | string[] | undefined> = {}
   for (const [key, value] of Object.entries(src.headers)) {
     if (!HOP_BY_HOP.has(key.toLowerCase())) out[key] = value
@@ -60,7 +59,7 @@ export function createProxyServer(opts: ProxyServerOptions) {
       for await (const chunk of req) chunks.push(chunk)
       const raw = Buffer.concat(chunks)
 
-      let body = raw
+      let body: Buffer = raw
       if (raw.length > 0) {
         const result = await rewriteBody(
           raw,
@@ -74,15 +73,14 @@ export function createProxyServer(opts: ProxyServerOptions) {
       }
 
       const target = new URL(req.url ?? '/', upstream.origin)
-      const requester = upstream.protocol === 'https:' ? httpsRequest : httpRequest
-      const outReq = requester(
-        target,
-        { method: req.method, headers: passthroughHeaders(req) },
-        outRes => {
-          res.writeHead(outRes.statusCode ?? 502, passthroughHeaders(outRes))
-          outRes.pipe(res)
-        },
-      )
+      const onResponse = (outRes: IncomingMessage): void => {
+        res.writeHead(outRes.statusCode ?? 502, passthroughHeaders(outRes))
+        outRes.pipe(res)
+      }
+      const common = { method: req.method, headers: passthroughHeaders(req) }
+      const outReq = upstream.protocol === 'https:'
+        ? httpsRequest(target, common, onResponse)
+        : httpRequest(target, common, onResponse)
       outReq.on('error', err => {
         res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' })
         res.end(`vision-bridge proxy upstream error: ${err.message}`)
@@ -114,7 +112,7 @@ const isDirectRun =
   import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
   if (process.argv.includes('--stop')) {
-    // 动态导入：避免测试加载 server.js 时依赖尚未创建的 runtime.js。
+    // Dynamic import: keep tests from depending on runtime.ts at load time.
     import('./runtime.js')
       .then(({ stopProxy }) => stopProxy())
       .then(r => { console.error(`vision-bridge proxy ${r.status}`) })

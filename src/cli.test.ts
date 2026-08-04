@@ -88,6 +88,20 @@ describe('parseArgs', () => {
   it('throws when clip gets a stray path', () => {
     expect(() => parseArgs(['clip', 'x.png'])).toThrow(/takes no image path/i)
   })
+
+  it('parses codex subcommands', () => {
+    expect(parseArgs(['codex', 'setup', '--listen', '127.0.0.1:9999', '--upstream', 'https://x.com'])).toEqual({
+      command: 'codex',
+      codexArgs: { action: 'setup', listen: '127.0.0.1:9999', upstream: 'https://x.com' },
+    })
+    expect(parseArgs(['codex', 'status'])).toEqual({ command: 'codex', codexArgs: { action: 'status' } })
+    expect(parseArgs(['codex', 'rollback'])).toEqual({ command: 'codex', codexArgs: { action: 'rollback' } })
+  })
+
+  it('throws on unknown codex action or flag', () => {
+    expect(() => parseArgs(['codex', 'frobnicate'])).toThrow(/unknown codex action/i)
+    expect(() => parseArgs(['codex', 'setup', '--nope'])).toThrow(/unknown codex flag/i)
+  })
 })
 
 // ─── runCli (injected deps, no real API) ───
