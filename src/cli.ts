@@ -25,13 +25,16 @@ import { OpenAIVisionAdapter } from './adapters/openai.js'
 import { imageToBase64 } from './image.js'
 import { loadEnvFile, getVisionConfigFromEnv } from './mcp/env.js'
 import type { VisionBridgeConfig, VisionLLM } from './types.js'
+import { runCodexCli } from './codex/cli.js'
+import type { CodexCliArgs } from './codex/cli.js'
 
 // ─── CLI contract ───
 
 export interface CliArgs {
-  command: 'analyze' | 'clip' | 'list' | 'help'
+  command: 'analyze' | 'clip' | 'list' | 'codex' | 'help'
   imagePath?: string
   question?: string
+  codexArgs?: CodexCliArgs
 }
 
 const DEFAULT_QUESTION =
@@ -43,6 +46,7 @@ Usage:
   vision-bridge analyze <image> [--question "..."]   analyze an image file
   vision-bridge clip [--question "..."]              read clipboard image, save + analyze
   vision-bridge list                                 list saved shots in caps/
+  vision-bridge codex setup|rollback|status          安装/回滚/查看 Codex 本地视觉代理
   vision-bridge help                                 show this help
 
 Environment (VISION_BRIDGE_API_KEY required): see README for BASE_URL/MODEL/OUTPUT_FORMAT.
@@ -56,6 +60,19 @@ export function parseArgs(argv: string[]): CliArgs {
     return { command: 'help' }
   }
   if (cmd === 'list') return { command: 'list' }
+  if (cmd === 'codex') {
+    const action = rest[0]
+    if (action !== 'setup' && action !== 'rollback' && action !== 'status') {
+      throw new Error(`Unknown codex action: ${action ?? ''}. Expected setup|rollback|status.\n\n${USAGE}`)
+    }
+    const codexArgs: CodexCliArgs = { action }
+    for (let i = 1; i < rest.length; i++) {
+      if (rest[i] === '--listen') codexArgs.listen = rest[++i]
+      else if (rest[i] === '--upstream') codexArgs.upstream = rest[++i]
+      else throw new Error(`Unknown codex flag: ${rest[i]}\n\n${USAGE}`)
+    }
+    return { command: 'codex', codexArgs }
+  }
 
   const questionIndex = rest.indexOf('--question')
   let question: string | undefined
@@ -87,6 +104,8 @@ export interface RunCliDeps {
   capsDir?: string
   stdout?: (s: string) => void
   stderr?: (s: string) => void
+  /** 测试用：覆盖 ~/.codex 目录 */
+  codexDir?: string
 }
 
 export async function runCli(
@@ -106,6 +125,13 @@ export async function runCli(
   if (args.command === 'help') {
     out(USAGE)
     return 0
+  }
+  if (args.command === 'codex') {
+    return runCodexCli(args.codexArgs ?? { action: 'status' }, {
+      stdout: out,
+      stderr: err,
+      ...(deps.codexDir ? { codexDir: deps.codexDir } : {}),
+    })
   }
 
   // Env resolution: repo-root .env first (CLI may run from any cwd), then

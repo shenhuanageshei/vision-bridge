@@ -88,6 +88,20 @@ describe('parseArgs', () => {
   it('throws when clip gets a stray path', () => {
     expect(() => parseArgs(['clip', 'x.png'])).toThrow(/takes no image path/i)
   })
+
+  it('parses codex subcommands', () => {
+    expect(parseArgs(['codex', 'setup', '--listen', '127.0.0.1:9999', '--upstream', 'https://x.com'])).toEqual({
+      command: 'codex',
+      codexArgs: { action: 'setup', listen: '127.0.0.1:9999', upstream: 'https://x.com' },
+    })
+    expect(parseArgs(['codex', 'status'])).toEqual({ command: 'codex', codexArgs: { action: 'status' } })
+    expect(parseArgs(['codex', 'rollback'])).toEqual({ command: 'codex', codexArgs: { action: 'rollback' } })
+  })
+
+  it('throws on unknown codex action or flag', () => {
+    expect(() => parseArgs(['codex', 'frobnicate'])).toThrow(/unknown codex action/i)
+    expect(() => parseArgs(['codex', 'setup', '--nope'])).toThrow(/unknown codex flag/i)
+  })
 })
 
 // ─── runCli (injected deps, no real API) ───
@@ -113,14 +127,16 @@ describe('runCli', () => {
     expect(code1).toBe(0)
     expect(out.join('')).toContain('cache: miss')
     expect(out.join('')).toContain('Hello World')
-    expect(llm.calls).toBe(1)
+    // VisionBridge 对非 JSON 响应会先走结构化分支、失败后再走基础回退，
+    // 因此一次 analyze 实际调用 LLM 两次。
+    expect(llm.calls).toBe(2)
 
     const code2 = await runCli(['analyze', imgPath, '--question', 'what is this?'], {
       llm, capsDir: dir, stdout: s => out.push(s),
     })
     expect(code2).toBe(0)
     expect(out.join('')).toContain('cache: hit')
-    expect(llm.calls).toBe(1) // no second API call
+    expect(llm.calls).toBe(2) // 缓存命中，没有第二次 API 调用
     expect(readCacheFiles(cacheDir).length).toBeGreaterThan(0) // persistent cache written
     rmSync(dir, { recursive: true, force: true })
   })

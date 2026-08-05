@@ -14,10 +14,12 @@
  *   vision-bridge help
  */
 import type { VisionLLM } from './types.js';
+import type { CodexCliArgs } from './codex/cli.js';
 export interface CliArgs {
-    command: 'analyze' | 'clip' | 'list' | 'help';
+    command: 'analyze' | 'clip' | 'list' | 'codex' | 'help';
     imagePath?: string;
     question?: string;
+    codexArgs?: CodexCliArgs;
 }
 /** Parse CLI arguments. Throws Error with usage text on unknown input. */
 export declare function parseArgs(argv: string[]): CliArgs;
@@ -26,6 +28,8 @@ export interface RunCliDeps {
     capsDir?: string;
     stdout?: (s: string) => void;
     stderr?: (s: string) => void;
+    /** 测试用：覆盖 ~/.codex 目录 */
+    codexDir?: string;
 }
 export declare function runCli(argv: string[], deps?: RunCliDeps): Promise<number>;
 //# sourceMappingURL=cli.d.ts.map
